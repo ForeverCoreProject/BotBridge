@@ -1,0 +1,19 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # standard library only: compiling every script is the whole of the check that needs no model
+      - run: python3 -m py_compile bot_bridge_ollama.py bot_bridge_eval.py bot_bridge_example.py
+      - run: python3 bot_bridge_ollama.py --help >/dev/null
+      - name: Build the image
+        run: docker build -t bot-bridge:ci .
+      - name: The image starts
+        run: docker run --rm bot-bridge:ci --help >/dev/null
