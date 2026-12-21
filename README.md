@@ -1,12 +1,12 @@
 # BotBridge
 
-The bot bridge for [ForeverBots](https://github.com/TrinityForeverCore/ForeverBots): a program that lets a language
+The bot bridge for [ForeverBots](https://github.com/ForeverCoreProject/ForeverBots): a program that lets a language
 model talk and act for the bots. It reads the events the worldserver writes to its bridge folder
 (`Playerbot.Bridge.*`), asks a model on an OpenAI-style API (Ollama at `http://127.0.0.1:11434/v1` by default) what a
 bot says or does, and writes the answers back. Optional: the bots work without it.
 
 How the server side works and how to configure it is in ForeverBots'
-[BOT_BRIDGE.md](https://github.com/TrinityForeverCore/ForeverBots/blob/main/BOT_BRIDGE.md).
+[BOT_BRIDGE.md](https://github.com/ForeverCoreProject/ForeverBots/blob/main/BOT_BRIDGE.md).
 
 ## Running it
 
