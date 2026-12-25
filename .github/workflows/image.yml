@@ -1,0 +1,71 @@
+# The bot bridge's image, ghcr.io/<owner>/forever-bot-bridge:vX.Y.Z (public, linux/arm64 and linux/amd64), and nowhere
+# else. Called by release-please.yml when a release is cut, with its tag; to build a release's image again, run it by
+# hand with that tag. The bridge has its own versions, from v1.0.0: the image's older v0.1.x tags were ForeverCore's
+# releases (it used to build this image at its pin), so a tag below 1.0.0 is never pushed here.
+name: Image
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "The release tag, vX.Y.Z"
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag to build again, vX.Y.Z"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: forever-bot-bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # ghcr.io
+    steps:
+      - name: Release tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not a release tag, vX.Y.Z"; exit 1; }
+          [ "${BASH_REMATCH[1]}" -ge 1 ] || { echo "::error::$TAG is below v1.0.0: those tags are ForeverCore's"; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: ghcr.io login
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/forever-bot-bridge"
+          if docker manifest inspect "$image:$TAG" >/dev/null 2>&1 && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            echo "::error::$image:$TAG exists already; run this workflow by hand to build it again"; exit 1
+          fi
+          # the image starts (as CI checks) before anything is pushed
+          docker buildx build --load -t bot-bridge:check .
+          docker run --rm bot-bridge:check --help >/dev/null
+          docker buildx build --platform linux/arm64,linux/amd64 --push \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$TAG" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            -t "$image:$TAG" .
+          echo "### forever-bot-bridge: $TAG"$'\n'"- $image:$TAG" >> "$GITHUB_STEP_SUMMARY"
