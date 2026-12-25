@@ -17,7 +17,7 @@ agreements in `~/Developer/github.com/blairham/AGENTS.md` apply; this file adds 
   the GitHub release with those notes, and `image.yml` builds and pushes
   `ghcr.io/forevercoreproject/forever-bot-bridge:vX.Y.Z` (linux/arm64 and linux/amd64, public). **The bridge has its
   own versions**: a site pins `forever-bot-bridge` per realm by this repository's release, apart from the world
-  servers' ForeverCore releases. The first release is `v1.0.0` (`release-as`, removed once it is out): the image's
+  servers' ForeverCore releases. The first release was `v1.0.0`: the image's
   `v0.1.x` tags are ForeverCore's own releases from when ForeverCore built this image at its pin, and `image.yml`
   refuses any tag below 1.0.0, so they are never overwritten. To build a release's image again, run `image.yml` by
   hand with its tag. The history before release-please was set up (`bootstrap-sha`) is not in any changelog.
